@@ -10,43 +10,34 @@ This file contains the complete, up-to-date code for your PCT Dashboard. You can
 ```javascript
 /**
  * PCT Dashboard - Server Side
- * Version: 2.1 (Ultra-Safe)
+ * Version: 3.0 (Self-Healing Connection)
  */
 
 const CONFIG = {
-  spreadsheetId: '1SHy3EKxM40wS8wFHsDe0WUGUtzxywE6niO-_uI6vPEE',
-  defaultSheetName: 'Sheet1'
+  spreadsheetId: '1SHy3EKxM40wS8wFHsDe0WUGUtzxywE6niO-_uI6vPEE'
 };
 
 function doGet(e) {
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('PCT Dashboard')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
 /**
- * Helper to get the correct sheet object safely
+ * Safely fetches the first sheet tab
  */
-function getTargetSheet() {
+function getWorksheet() {
   const ss = SpreadsheetApp.openById(CONFIG.spreadsheetId);
-  if (!ss) throw new Error("Spreadsheet not found. Check ID.");
-  
-  // Try to find by name first, then fallback to first tab
-  let sheet = ss.getSheetByName(CONFIG.defaultSheetName);
-  if (!sheet) {
-    sheet = ss.getSheets()[0];
-  }
-  
-  if (!sheet) throw new Error("No sheet tabs found in this spreadsheet.");
+  if (!ss) throw new Error("Spreadsheet not found.");
+  const sheet = ss.getSheets()[0];
+  if (!sheet) throw new Error("No sheet tabs found.");
   return sheet;
 }
 
 function getSheetData() {
   try {
-    const sheet = getTargetSheet();
+    const sheet = getWorksheet();
     const data = sheet.getDataRange().getValues();
-    
     if (data.length <= 1) return [];
     
     const headers = data[0];
@@ -58,23 +49,22 @@ function getSheetData() {
       return obj;
     });
   } catch (e) {
-    console.error("Fetch Error:", e.message);
-    throw new Error(e.message);
+    throw new Error("Load Error: " + e.message);
   }
 }
 
 function saveSheetData(rowsToUpdate) {
   try {
-    const sheet = getTargetSheet();
+    const sheet = getWorksheet();
     const lastCol = sheet.getLastColumn();
     
-    if (lastCol < 1) throw new Error("Sheet has no columns or headers.");
+    // 1. Get headers separately to verify connection
+    const headerRange = sheet.getRange(1, 1, 1, lastCol);
+    if (!headerRange) throw new Error("Could not access header range.");
+    const headers = headerRange.getValues()[0];
     
-    // Get headers to ensure we save data to the right columns
-    const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
-    
+    // 2. Process each row
     rowsToUpdate.forEach(rowObj => {
-      // Map row object values to the correct column index based on headers
       const rowData = headers.map(header => {
         return (rowObj[header] !== undefined && rowObj[header] !== null) ? rowObj[header] : "";
       });
@@ -82,20 +72,22 @@ function saveSheetData(rowsToUpdate) {
       const rIndex = parseInt(rowObj.rowIndex);
       
       if (rIndex && rIndex > 1) {
-        // Update existing row
-        sheet.getRange(rIndex, 1, 1, headers.length).setValues([rowData]);
+        // Update existing row - RE-VERIFY SHEET OBJECT HERE
+        const targetRange = sheet.getRange(rIndex, 1, 1, headers.length);
+        if (targetRange) {
+          targetRange.setValues([rowData]);
+        }
       } else {
-        // Add as a new row
         sheet.appendRow(rowData);
       }
     });
     
-    SpreadsheetApp.flush(); // Force Google to finish the save
+    SpreadsheetApp.flush();
     return { success: true };
     
   } catch (e) {
     console.error("Save Error:", e.message);
-    return { success: false, error: e.message };
+    return { success: false, error: "Save Error: " + e.message };
   }
 }
 ```
