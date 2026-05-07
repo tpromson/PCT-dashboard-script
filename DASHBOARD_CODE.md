@@ -10,7 +10,7 @@ This file contains the complete, up-to-date code for your PCT Dashboard. You can
 ```javascript
 /**
  * PCT Dashboard - Server Side
- * Version: 3.0 (Self-Healing Connection)
+ * VERSION: 3.1 (DEBUG ENABLED)
  */
 
 const CONFIG = {
@@ -19,18 +19,17 @@ const CONFIG = {
 
 function doGet(e) {
   return HtmlService.createHtmlOutputFromFile('Index')
-    .setTitle('PCT Dashboard')
+    .setTitle('PCT Dashboard v3.1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
-/**
- * Safely fetches the first sheet tab
- */
 function getWorksheet() {
   const ss = SpreadsheetApp.openById(CONFIG.spreadsheetId);
-  if (!ss) throw new Error("Spreadsheet not found.");
-  const sheet = ss.getSheets()[0];
-  if (!sheet) throw new Error("No sheet tabs found.");
+  if (!ss) throw new Error("CRITICAL: Spreadsheet object is null. Check ID.");
+  const sheets = ss.getSheets();
+  if (!sheets || sheets.length === 0) throw new Error("CRITICAL: No sheets found in spreadsheet.");
+  const sheet = sheets[0];
+  if (!sheet) throw new Error("CRITICAL: First sheet object is null.");
   return sheet;
 }
 
@@ -39,17 +38,14 @@ function getSheetData() {
     const sheet = getWorksheet();
     const data = sheet.getDataRange().getValues();
     if (data.length <= 1) return [];
-    
     const headers = data[0];
     return data.slice(1).map((row, index) => {
       const obj = { rowIndex: index + 2 };
-      headers.forEach((header, i) => { 
-        if (header) obj[header] = row[i]; 
-      });
+      headers.forEach((header, i) => { if (header) obj[header] = row[i]; });
       return obj;
     });
   } catch (e) {
-    throw new Error("Load Error: " + e.message);
+    throw new Error("Load Error (v3.1): " + e.message);
   }
 }
 
@@ -57,37 +53,29 @@ function saveSheetData(rowsToUpdate) {
   try {
     const sheet = getWorksheet();
     const lastCol = sheet.getLastColumn();
+    if (lastCol < 1) throw new Error("Sheet has no columns.");
     
-    // 1. Get headers separately to verify connection
     const headerRange = sheet.getRange(1, 1, 1, lastCol);
-    if (!headerRange) throw new Error("Could not access header range.");
+    if (!headerRange) throw new Error("Header Range is null.");
     const headers = headerRange.getValues()[0];
     
-    // 2. Process each row
     rowsToUpdate.forEach(rowObj => {
       const rowData = headers.map(header => {
         return (rowObj[header] !== undefined && rowObj[header] !== null) ? rowObj[header] : "";
       });
-      
       const rIndex = parseInt(rowObj.rowIndex);
-      
       if (rIndex && rIndex > 1) {
-        // Update existing row - RE-VERIFY SHEET OBJECT HERE
         const targetRange = sheet.getRange(rIndex, 1, 1, headers.length);
-        if (targetRange) {
-          targetRange.setValues([rowData]);
-        }
+        if (!targetRange) throw new Error("Target Range is null for row " + rIndex);
+        targetRange.setValues([rowData]);
       } else {
         sheet.appendRow(rowData);
       }
     });
-    
     SpreadsheetApp.flush();
     return { success: true };
-    
   } catch (e) {
-    console.error("Save Error:", e.message);
-    return { success: false, error: "Save Error: " + e.message };
+    return { success: false, error: "Save Error (v3.1): " + e.message };
   }
 }
 ```
@@ -491,4 +479,3 @@ function saveSheetData(rowsToUpdate) {
     </script>
   </body>
 </html>
-```
