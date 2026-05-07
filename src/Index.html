@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+      body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background-color: #f4f7f6;
+        margin: 0;
+        padding: 20px;
+        color: #333;
+      }
+      .container {
+        max-width: 1000px;
+        margin: 0 auto;
+      }
+      header {
+        text-align: center;
+        margin-bottom: 30px;
+      }
+      h1 {
+        color: #2c3e50;
+      }
+      .dashboard-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+      }
+      .card {
+        background-color: #fff;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        text-align: center;
+      }
+      .card h2 {
+        margin-top: 0;
+        font-size: 1.2rem;
+        color: #7f8c8d;
+      }
+      .card .value {
+        font-size: 2.5rem;
+        font-weight: bold;
+        color: #3498db;
+      }
+      .table-container {
+        background-color: #fff;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th, td {
+        text-align: left;
+        padding: 12px;
+        border-bottom: 1px solid #eee;
+      }
+      th {
+        background-color: #f8f9fa;
+        color: #2c3e50;
+      }
+      #loading {
+        text-align: center;
+        padding: 50px;
+        font-style: italic;
+        color: #95a5a6;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>Patient Care Team (PCT) Dashboard</h1>
+        <p>Healthcare Accreditation Monitoring</p>
+      </header>
+
+      <div id="loading">Loading dashboard data...</div>
+
+      <div id="dashboard-content" style="display: none;">
+        <div class="dashboard-grid">
+          <div class="card">
+            <h2>Total Records</h2>
+            <div id="total-records" class="value">0</div>
+          </div>
+          <div class="card">
+            <h2>Compliance Rate</h2>
+            <div id="compliance-rate" class="value">0%</div>
+          </div>
+          <div class="card">
+            <h2>Pending Reviews</h2>
+            <div id="pending-reviews" class="value">0</div>
+          </div>
+        </div>
+
+        <div class="table-container">
+          <h2>Detailed Log</h2>
+          <table id="data-table">
+            <thead>
+              <tr id="table-header"></tr>
+            </thead>
+            <tbody id="table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      document.addEventListener('DOMContentLoaded', function() {
+        google.script.run
+          .withSuccessHandler(showDashboard)
+          .withFailureHandler(showError)
+          .getSheetData();
+      });
+
+      function showDashboard(data) {
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('dashboard-content').style.display = 'block';
+
+        if (!data || data.length === 0) {
+          document.getElementById('dashboard-content').innerHTML = '<p style="text-align:center;">No data found. Please check your Google Sheet ID and permissions.</p>';
+          return;
+        }
+
+        // Update Summary Cards (Example logic)
+        document.getElementById('total-records').innerText = data.length;
+        
+        // Placeholder logic for metrics
+        document.getElementById('compliance-rate').innerText = '85%'; 
+        document.getElementById('pending-reviews').innerText = Math.floor(data.length * 0.15);
+
+        // Build Table
+        const headers = Object.keys(data[0]);
+        const headerRow = document.getElementById('table-header');
+        headers.forEach(header => {
+          const th = document.createElement('th');
+          th.innerText = header;
+          headerRow.appendChild(th);
+        });
+
+        const tableBody = document.getElementById('table-body');
+        data.forEach(row => {
+          const tr = document.createElement('tr');
+          headers.forEach(header => {
+            const td = document.createElement('td');
+            td.innerText = row[header];
+            tr.appendChild(td);
+          });
+          tableBody.appendChild(tr);
+        });
+      }
+
+      function showError(error) {
+        document.getElementById('loading').innerText = 'Error: ' + error.message;
+      }
+    </script>
+  </body>
+</html>
