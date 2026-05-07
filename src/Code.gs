@@ -13,7 +13,7 @@ function doGet(e) {
  * Includes rowIndex to facilitate updates.
  */
 function getSheetData() {
-  const spreadsheetId = 'YOUR_SPREADSHEET_ID'; // TODO: User should replace this
+  const spreadsheetId = '1SHy3EKxM40wS8wFHsDe0WUGUtzxywE6niO-_uI6vPEE'; // Updated with provided ID
   const sheetName = 'Sheet1'; // TODO: User should replace this
   
   try {
@@ -59,7 +59,7 @@ function getTopics() {
  * @param {Array} rowsToUpdate - Array of row objects to save.
  */
 function saveSheetData(rowsToUpdate) {
-  const spreadsheetId = 'YOUR_SPREADSHEET_ID'; // TODO: User should replace this
+  const spreadsheetId = '1SHy3EKxM40wS8wFHsDe0WUGUtzxywE6niO-_uI6vPEE'; // Updated with provided ID
   const sheetName = 'Sheet1'; // TODO: User should replace this
   
   try {
