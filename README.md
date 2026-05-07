@@ -20,11 +20,21 @@ This project is a web application dashboard built with Google Apps Script for mo
     - Set "Execute as" to "Me" and "Who has access" to "Anyone" (or your preference).
     - Authorize the script to access your Google Sheets.
 
-## Project Structure
-- `src/`: Contains the source code for the Apps Script project.
-  - `Code.gs`: Server-side logic.
-  - `Index.html`: Dashboard UI.
-  - `appsscript.json`: Project manifest.
+## Driver Diagram Feature
 
-## Development
-This code is versioned using Git. You can push this repository to GitHub to track changes.
+This version includes a **Driver Diagram** hub where you can:
+- **View Diagrams:** Visualize your quality improvement projects through a hierarchical layout (Aim -> Primary Drivers -> Secondary Drivers -> Change Ideas).
+- **Edit Data:** Switch to the "Table View" to directly edit existing components or add new rows. Changes are saved back to your Google Sheet.
+- **Manage Multiple Topics:** Use the sidebar to switch between different project topics.
+
+### Required Google Sheet Structure
+
+Ensure your Google Sheet (default `Sheet1`) has the following headers in the first row:
+- `Topic`
+- `Aim`
+- `Primary Driver`
+- `Secondary Driver`
+- `Change Idea`
+
+### Setup Instructions
+...
